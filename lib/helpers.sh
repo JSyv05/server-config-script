@@ -29,10 +29,21 @@ is_valid_bool()     { [[ "$1" == true || "$1" == false ]]; }
 # ------------------------------------------------------------------
 
 run_template() {
-    # usage: run_template <command-key> placeholder=value [placeholder=value ...]
+    # usage: run_template [--input DATA] <command-key> placeholder=value [...]
     #
-    # TODO:
+    # --input DATA is fed to the command on stdin and is NEVER logged. Use it
+    # for secrets (e.g. "user:password" for chpasswd): placeholder values end
+    # up in the command's arguments, which any user can see with `ps`, and in
+    # the log lines below.
+    #
     #   1. look up the template in CMDS (e.g. firewall_allow.template)
+    local input="" has_input=false
+    if [[ "${1:-}" == --input ]]; then
+        input="$2"
+        has_input=true
+        shift 2
+    fi
+
     local step="$1"
     shift
     local template="$(config_get CMDS "${step}.template" "")"
@@ -57,8 +68,11 @@ run_template() {
     local -a cmd
     read -ra cmd <<< "$template"
     #   4. if DRY_RUN=true, print the command instead of running it
+    local note=""
+    [[ "$has_input" == true ]] && note=" (input on stdin, not shown)"
+
     if [[ "$DRY_RUN" == true ]]; then
-        log_info "[dry run] ${cmd[*]}"
+        log_info "[dry run] ${cmd[*]}${note}"
         return 0
     fi
 
@@ -70,8 +84,16 @@ run_template() {
         return 1
     fi
 
-    log_info "Running: ${cmd[*]}"
-    if ! "${cmd[@]}"; then
+    log_info "Running: ${cmd[*]}${note}"
+
+    local rc=0
+    if [[ "$has_input" == true ]]; then
+        "${cmd[@]}" <<< "$input" || rc=$?
+    else
+        "${cmd[@]}" || rc=$?
+    fi
+
+    if (( rc != 0 )); then
         log_error "[$step] command failed: ${cmd[*]}"
         return 1
     fi

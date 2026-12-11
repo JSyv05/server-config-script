@@ -40,6 +40,11 @@ ASSUME_YES=false   # -y: don't ask before each step (unattended runs)
 NEW_USERS=()
 MODE=menu          # menu | apply  (set by parse_args)
 
+# Generated initial passwords ("user:password"), held only until
+# show_initial_passwords (user.sh) hands them to the admin.
+INITIAL_PASSWORDS=()
+PASSWORD_FILE="/root/initial-passwords"   # used when output isn't a terminal
+
 # Parsed config lives here (filled by parse_ini in config.sh)
 declare -A CONF    # bootstrap.conf  -> what the system should look like
 declare -A CMDS    # commands.conf   -> how this distro does things
@@ -197,6 +202,10 @@ main() {
     parse_args "$@"
     check_privileges
     load_configs || exit 1
+
+    # Whatever happens next (success, failed step, admin quits, crash), any
+    # passwords already set must still reach the admin before the script ends.
+    trap show_initial_passwords EXIT
 
     if [[ "$MODE" == apply ]]; then
         apply_all

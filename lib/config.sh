@@ -196,7 +196,7 @@ commands_validate() {
 
         # Which placeholders each step is allowed to use
         case "$section" in
-            package_update|firewall_start|firewall_enable|firewall_reload)  placeholders=() ;;
+            package_update|firewall_start|firewall_enable|firewall_reload|password_set)  placeholders=() ;;
             package_install)                                      placeholders=(packages) ;;
             firewall_allow|firewall_block)                        placeholders=(port proto) ;;
             firewall_default_incoming|firewall_default_outgoing)  placeholders=(policy) ;;

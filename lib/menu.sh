@@ -20,6 +20,7 @@ menu_run() {
 
     NEW_USERS=()    # "created this run" means this action, not the whole session
     "$@" || rc=$?
+    show_initial_passwords   # right away, not only when the menu exits
 
     case "$rc" in
         0) log_info  "Done: $what" ;;
